@@ -1,0 +1,108 @@
+{% extends "monitoring/base.html" %}
+{% block title %}대시보드 | ADL 예방 돌봄{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-copy">
+        <p class="eyebrow">오늘 {{ today }}</p>
+        <h1>생활패턴 위험을 먼저 선별하고, 필요한 상황만 기관에 연계합니다.</h1>
+        <p class="lead">재실/외출/장기부재/센서이상을 먼저 구분한 뒤 알림을 생성해 오탐을 줄이는 관리형 프로토타입입니다.</p>
+        <div class="hero-tags" aria-label="서비스 흐름">
+            <span>재실 판단</span>
+            <span>AttentionRNN 예측</span>
+            <span>보호자 확인</span>
+            <span>기관 연계</span>
+        </div>
+    </div>
+    <div class="hero-card">
+        <span>미처리 알림</span>
+        <strong>{{ open_alert_count }}</strong>
+        <small>오늘 우선 확인해야 할 알림</small>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span>모니터링 대상자</span>
+        <strong>{{ elder_count }}</strong>
+        <small>활성 대상자</small>
+    </article>
+    <article class="stat-card interest">
+        <span>관심</span>
+        <strong>{{ level_counts.interest|default:0 }}</strong>
+        <small>추이 관찰</small>
+    </article>
+    <article class="stat-card caution">
+        <span>주의</span>
+        <strong>{{ level_counts.caution|default:0 }}</strong>
+        <small>보호자 확인</small>
+    </article>
+    <article class="stat-card danger">
+        <span>위험/긴급</span>
+        <strong>{{ critical_alert_count }}</strong>
+        <small>즉시 대응 후보</small>
+    </article>
+</section>
+
+<section class="content-grid">
+    <article class="panel">
+        <div class="panel-heading">
+            <h2>오늘 대상자 상태</h2>
+            <a href="{% url 'monitoring:elder_list' %}">전체 보기</a>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>대상자</th>
+                    <th>상태</th>
+                    <th>위험도</th>
+                    <th>AI 예측</th>
+                    <th>활동</th>
+                    <th>무활동</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for status in statuses %}
+                    <tr>
+                        <td><a href="{% url 'monitoring:elder_detail' status.elder.id %}">{{ status.elder.name }}</a></td>
+                        <td><span class="badge presence-{{ status.presence_status }}">{{ status.get_presence_status_display }}</span></td>
+                        <td><span class="badge risk-{{ status.risk_level }}">{{ status.get_risk_level_display }}</span></td>
+                        <td>
+                            {% if status.summary.dl_prediction %}
+                                {{ status.summary.dl_prediction.display_label }}
+                                <small>{{ status.summary.dl_prediction.confidence_pct }}%</small>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>{{ status.activity_count }}회</td>
+                        <td>{{ status.longest_inactive_minutes }}분</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6">아직 상태 데이터가 없습니다. 더미 데이터를 생성해주세요.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+
+    <article class="panel">
+        <div class="panel-heading">
+            <h2>최근 알림</h2>
+            <a href="{% url 'monitoring:alert_list' %}">처리하기</a>
+        </div>
+        <div class="alert-stack">
+            {% for alert in recent_alerts %}
+                <div class="alert-card risk-border-{{ alert.level }}">
+                    <div>
+                        <span class="badge risk-{{ alert.level }}">{{ alert.get_level_display }}</span>
+                        <strong>{{ alert.title }}</strong>
+                    </div>
+                    <p>{{ alert.elder.name }} · {{ alert.message|linebreaksbr }}</p>
+                    <small>{{ alert.detected_at|date:"m.d H:i" }} · {{ alert.get_status_display }}</small>
+                </div>
+            {% empty %}
+                <p class="empty">미처리 알림이 없습니다.</p>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+{% endblock %}

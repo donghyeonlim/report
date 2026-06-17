@@ -1,0 +1,65 @@
+{% extends "monitoring/base.html" %}
+{% block title %}알림 관리 | ADL 예방 돌봄{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <p class="eyebrow">알림 관리</p>
+    <h1>위험 알림을 확인하고 대응 결과를 기록합니다.</h1>
+</section>
+
+<section class="panel filter-panel">
+    <form method="get" class="filters">
+        <label>상태
+            <select name="status">
+                <option value="">전체</option>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>위험도
+            <select name="level">
+                <option value="">전체</option>
+                {% for value, label in level_choices %}
+                    <option value="{{ value }}" {% if selected_level == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit">필터 적용</button>
+    </form>
+</section>
+
+<section class="alert-list">
+    {% for alert in alerts %}
+        <article class="panel alert-row risk-border-{{ alert.level }}">
+            <div class="alert-main">
+                <div>
+                    <span class="badge risk-{{ alert.level }}">{{ alert.get_level_display }}</span>
+                    <span class="badge presence-{{ alert.presence_status }}">{{ alert.get_presence_status_display }}</span>
+                    <span class="badge muted">{{ alert.get_status_display }}</span>
+                </div>
+                <h2><a href="{% url 'monitoring:elder_detail' alert.elder.id %}">{{ alert.elder.name }}</a> · {{ alert.title }}</h2>
+                <p>{{ alert.message|linebreaksbr }}</p>
+                <p class="recommendation">{{ alert.recommendation }}</p>
+                {% if alert.linked_agency %}
+                    <small>연계 후보: {{ alert.linked_agency }}</small>
+                {% endif %}
+            </div>
+            <form method="post" action="{% url 'monitoring:update_alert' alert.id %}" class="response-form">
+                {% csrf_token %}
+                <input name="actor_name" placeholder="처리자" value="관리자">
+                <textarea name="note" rows="2" placeholder="조치 내용"></textarea>
+                <div class="button-row">
+                    <button name="status" value="acknowledging">확인중</button>
+                    <button name="status" value="resolved">해결</button>
+                    <button name="status" value="escalated" class="danger-button">기관연계</button>
+                    <button name="status" value="false_positive">오탐</button>
+                </div>
+            </form>
+        </article>
+    {% empty %}
+        <section class="panel">
+            <p class="empty">조건에 맞는 알림이 없습니다.</p>
+        </section>
+    {% endfor %}
+</section>
+{% endblock %}

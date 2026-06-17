@@ -1,0 +1,67 @@
+{% extends "monitoring/base.html" %}
+{% load monitoring_extras %}
+{% block title %}대상자 | ADL 예방 돌봄{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <p class="eyebrow">대상자 관리</p>
+    <h1>대상자별 생활 상태와 담당자를 확인합니다.</h1>
+</section>
+
+<section class="panel">
+    <table>
+        <thead>
+            <tr>
+                <th>이름</th>
+                <th>나이</th>
+                <th>권역</th>
+                <th>보호자</th>
+                <th>상태</th>
+                <th>위험도</th>
+                <th>AI 예측</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for elder in elders %}
+                {% with status=statuses|get_item:elder.id %}
+                <tr>
+                    <td><a href="{% url 'monitoring:elder_detail' elder.id %}">{{ elder.name }}</a></td>
+                    <td>{{ elder.age }}세</td>
+                    <td>{{ elder.address_area }}</td>
+                    <td>
+                        {% for guardian in elder.guardians.all %}
+                            {{ guardian.name }}{% if not forloop.last %}, {% endif %}
+                        {% empty %}
+                            미등록
+                        {% endfor %}
+                    </td>
+                    <td>
+                        {% if status %}
+                            <span class="badge presence-{{ status.presence_status }}">{{ status.get_presence_status_display }}</span>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if status %}
+                            <span class="badge risk-{{ status.risk_level }}">{{ status.get_risk_level_display }}</span>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if status and status.summary.dl_prediction %}
+                            {{ status.summary.dl_prediction.display_label }}
+                            <small>{{ status.summary.dl_prediction.confidence_pct }}%</small>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endwith %}
+            {% empty %}
+                <tr><td colspan="7">대상자가 없습니다.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

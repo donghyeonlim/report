@@ -1,0 +1,38 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}ADL 예방 돌봄{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'monitoring/styles.css' %}">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{% url 'monitoring:dashboard' %}">
+            <span class="brand-mark">ADL</span>
+            <span>
+                예방 돌봄
+                <small>Smart Home Care</small>
+            </span>
+        </a>
+        <nav aria-label="주요 메뉴">
+            <a href="{% url 'monitoring:dashboard' %}">대시보드</a>
+            <a href="{% url 'monitoring:elder_list' %}">대상자</a>
+            <a href="{% url 'monitoring:alert_list' %}">알림</a>
+            <a href="/admin/">관리자</a>
+        </nav>
+    </header>
+
+    <main class="page">
+        {% if messages %}
+            <section class="messages">
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </section>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

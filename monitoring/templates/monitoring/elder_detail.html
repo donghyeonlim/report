@@ -1,0 +1,241 @@
+{% extends "monitoring/base.html" %}
+{% block title %}{{ elder.name }} | ADL 예방 돌봄{% endblock %}
+{% block content %}
+<section class="detail-hero">
+    <div>
+        <p class="eyebrow">대상자 상세</p>
+        <h1>{{ elder.name }} <span>{{ elder.age }}세</span></h1>
+        <p>{{ elder.address_area }} · {{ elder.memo }}</p>
+    </div>
+    <div class="status-summary risk-border-{{ daily_status.risk_level }}">
+        <span class="badge presence-{{ daily_status.presence_status }}">{{ daily_status.get_presence_status_display }}</span>
+        <span class="badge risk-{{ daily_status.risk_level }}">{{ daily_status.get_risk_level_display }}</span>
+        <strong>{{ daily_status.longest_inactive_minutes }}분</strong>
+        <small>오늘 최장 무활동</small>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span>오늘 활동</span>
+        <strong>{{ daily_status.activity_count }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>냉장고 사용</span>
+        <strong>{{ daily_status.fridge_opens }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>화장실 이용</span>
+        <strong>{{ daily_status.bathroom_visits }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>외출 추정</span>
+        <strong>{{ daily_status.outing_minutes }}분</strong>
+    </article>
+</section>
+
+{% if daily_status.summary.dl_prediction %}
+<section class="panel ai-panel">
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">Pretrained Deep Learning</p>
+            <h2>딥러닝 모델 예측</h2>
+        </div>
+        <span class="badge risk-{{ daily_status.summary.dl_prediction.risk_level }}">
+            {{ daily_status.summary.dl_prediction.confidence_pct }}%
+        </span>
+    </div>
+    <div class="ai-grid">
+        <div class="ai-primary">
+            <strong>{{ daily_status.summary.dl_prediction.display_label }}</strong>
+            <p>{{ daily_status.summary.dl_prediction.model_version }}</p>
+            <p>{{ daily_status.summary.dl_prediction.architecture }}</p>
+            <p>입력 시퀀스: {{ daily_status.summary.dl_prediction.sequence_length }}개 시간 구간</p>
+            <small>{{ daily_status.summary.dl_prediction.model_note }}</small>
+        </div>
+        <div class="ai-bars">
+            {% for item in daily_status.summary.dl_prediction.top_classes %}
+                <div class="ai-bar-row">
+                    <span>{{ item.display_label }}</span>
+                    <div class="ai-bar">
+                        <i style="width: {{ item.probability_pct }}%"></i>
+                    </div>
+                    <em>{{ item.probability_pct }}%</em>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="attention-list">
+        <h3>Attention 집중 시간대</h3>
+        {% for item in daily_status.summary.dl_prediction.attention %}
+            <div class="attention-row">
+                <strong>{{ item.label }}</strong>
+                <span>{{ item.signal }}</span>
+                <div class="ai-bar">
+                    <i style="width: {{ item.weight_pct }}%"></i>
+                </div>
+                <em>{{ item.weight_pct }}%</em>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="content-grid">
+    <article class="panel">
+        <h2>판단 사유</h2>
+        <ul class="reason-list">
+            {% for reason in daily_status.summary.reasons %}
+                <li>{{ reason }}</li>
+            {% endfor %}
+        </ul>
+        <h3>보호자/담당자</h3>
+        <p>
+            {% for guardian in elder.guardians.all %}
+                {{ guardian.name }}({{ guardian.relation }}) {{ guardian.phone }}{% if not forloop.last %}<br>{% endif %}
+            {% empty %}
+                보호자 미등록
+            {% endfor %}
+        </p>
+        <p>
+            {% for worker in elder.care_workers.all %}
+                {{ worker.organization }} {{ worker.name }} {{ worker.phone }}{% if not forloop.last %}<br>{% endif %}
+            {% empty %}
+                담당자 미등록
+            {% endfor %}
+        </p>
+    </article>
+
+    <article class="panel">
+        <h2>외출/부재 일정 등록</h2>
+        <form method="post" action="{% url 'monitoring:add_schedule' elder.id %}" class="form-grid">
+            {% csrf_token %}
+            <label>유형
+                <select name="schedule_type">
+                    {% for value, label in schedule_types %}
+                        <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>제목
+                <input name="title" placeholder="예: 가족 방문">
+            </label>
+            <label>시작
+                <input type="datetime-local" name="start_at" required>
+            </label>
+            <label>종료
+                <input type="datetime-local" name="end_at" required>
+            </label>
+            <label>확인자
+                <input name="confirmed_by" value="관리자">
+            </label>
+            <label class="full">메모
+                <textarea name="note" rows="2"></textarea>
+            </label>
+            <button type="submit">일정 등록</button>
+        </form>
+        <div class="mini-list">
+            {% for schedule in active_schedules %}
+                <div>
+                    <strong>{{ schedule.get_schedule_type_display }} · {{ schedule.title }}</strong>
+                    <small>{{ schedule.start_at|date:"m.d H:i" }} - {{ schedule.end_at|date:"m.d H:i" }}</small>
+                </div>
+            {% empty %}
+                <p class="empty">예정된 일정이 없습니다.</p>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+
+<section class="content-grid">
+    <article class="panel">
+        <h2>최근 알림</h2>
+        <div class="alert-stack">
+            {% for alert in recent_alerts %}
+                <div class="alert-card risk-border-{{ alert.level }}">
+                    <strong>{{ alert.title }}</strong>
+                    <p>{{ alert.message|linebreaksbr }}</p>
+                    <small>{{ alert.get_level_display }} · {{ alert.get_status_display }} · {{ alert.detected_at|date:"m.d H:i" }}</small>
+                </div>
+            {% empty %}
+                <p class="empty">최근 알림이 없습니다.</p>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="panel">
+        <h2>센서 상태</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>센서</th>
+                    <th>상태</th>
+                    <th>배터리</th>
+                    <th>마지막 수신</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sensor in elder.sensors.all %}
+                    <tr>
+                        <td>{{ sensor.get_location_display }} · {{ sensor.name }}</td>
+                        <td>
+                            {% if sensor.is_online %}
+                                <span class="badge sensor-online">온라인</span>
+                            {% else %}
+                                <span class="badge sensor-offline">오프라인</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ sensor.battery_level }}%</td>
+                        <td>
+                            {% if sensor.last_seen_at %}
+                                {{ sensor.last_seen_at|date:"m.d H:i" }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+</section>
+
+<section class="content-grid">
+    <article class="panel">
+        <h2>최근 센서 이벤트</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>시간</th>
+                    <th>위치</th>
+                    <th>이벤트</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in recent_events %}
+                    <tr>
+                        <td>{{ event.occurred_at|date:"m.d H:i" }}</td>
+                        <td>{{ event.sensor.get_location_display }}</td>
+                        <td>{{ event.event_type }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">이벤트가 없습니다.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+
+    <article class="panel">
+        <h2>최근 14일 상태 이력</h2>
+        <div class="history-grid">
+            {% for status in daily_history %}
+                <div class="history-card risk-border-{{ status.risk_level }}">
+                    <strong>{{ status.date|date:"m.d" }}</strong>
+                    <span>{{ status.get_presence_status_display }}</span>
+                    <span>{{ status.get_risk_level_display }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+{% endblock %}
