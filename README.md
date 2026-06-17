@@ -2,6 +2,14 @@
 
 독거노인의 ADL(Activity of Daily Life) 센서 이벤트를 더미 데이터로 생성하고, 관리 홈페이지에서 대상자 상태, 위험 알림, 대응 기록, 외출/여행 일정을 관리하는 Django 프로토타입입니다.
 
+## 문서 바로가기
+
+| 문서 | 설명 |
+| --- | --- |
+| [AttentionRNN 모델 설명서](docs/ATTENTION_RNN_MODEL.md) | 모델 구조, 입력 feature, attention 흐름, 시연용 frozen weight 설명 |
+| [개발 과정 문서](docs/DEVELOPMENT_PROCESS.md) | 서비스 기획, 데이터 모델, 위험 판단 흐름, 외출/장기부재 구분, 향후 개발 방향 |
+| [설치 및 운영 설명서](docs/INSTALLATION_OPERATION.md) | 설치, 더미 데이터 생성, 서버 실행, 운영 흐름, 테스트, 문제 해결 |
+
 ## 실행 방법
 
 ```bash
@@ -13,11 +21,6 @@ python3 -m venv .venv
 ```
 
 접속 주소: `http://127.0.0.1:8000/`
-
-상세 문서는 아래 파일을 참고하세요.
-
-- [개발 과정 문서](docs/DEVELOPMENT_PROCESS.md)
-- [설치 및 운영 설명서](docs/INSTALLATION_OPERATION.md)
 
 관리자 페이지를 사용하려면 아래 명령으로 계정을 만든 뒤 `http://127.0.0.1:8000/admin/`으로 접속하세요.
 
